@@ -29,3 +29,9 @@ video-work/audio16k.raw
 video-work/audio_orig.mp3
 video-work/audio.mp3
 video-work/transcribe.log
+video-work/video/node_modules
+video-work/video/public/audio.mp3
+video-work/out/
+video-work/stills/
+video-work/out_still_test.png
+video-work/render.log
