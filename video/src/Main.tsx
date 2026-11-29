@@ -142,6 +142,15 @@ const Captions: React.FC<{v: boolean}> = ({v}) => {
 };
 
 /* ---------------- chrome ---------------- */
+const Title: React.FC<{v: boolean}> = ({v}) => (
+  <div style={{position: 'absolute', left: 0, right: 0, top: v ? 150 : 90, display: 'flex', justifyContent: 'center', direction: 'rtl'}}>
+    <div style={{display: 'flex', alignItems: 'center', gap: 22, padding: '0 36px', fontFamily: nastaliq, fontWeight: 700, fontSize: v ? 92 : 84, lineHeight: 1.9, color: C.cream, textShadow: '0 4px 24px rgba(0,0,0,.55)', borderBottom: `3px solid ${C.gold}`}}>
+      <span>اللہ کا پیغام</span>
+      <svg width={v ? 70 : 62} height={v ? 70 : 62} viewBox="-50 -45 100 90"><path d="M 0 36 C -58 -6 -34 -44 -4 -20 C 4 -30 20 -42 36 -32 C 58 -16 40 12 0 36 Z" fill="#e0453f" /></svg>
+    </div>
+  </div>
+);
+
 const Chrome: React.FC<{v: boolean}> = ({v}) => {
   const f = useCurrentFrame();
   const t = f / FPS;
@@ -183,6 +192,7 @@ const Layout: React.FC<{v: boolean}> = ({v}) => {
           <Particles f={f} n={v ? 22 : 16} seed="dust" sz={2} w={W} h={H} />
         </svg>
         <AbsoluteFill style={{background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%)', pointerEvents: 'none'}} />
+        <Title v={v} />
         <Captions v={v} />
         <Chrome v={v} />
       </AbsoluteFill>
