@@ -94,7 +94,6 @@ const SceneWrap: React.FC<{sc: Built; realDur: number; v: boolean}> = ({sc, real
             </g>
           </svg>
         )}
-        <Headline sc={sc} lf={lf} v={v} />
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -119,23 +118,26 @@ const PAGES_V = makePages(4);
 
 const Captions: React.FC<{v: boolean}> = ({v}) => {
   const f = useCurrentFrame();
-  const PAGES = v ? PAGES_V : PAGES_H;
   const t = f / FPS;
-  const page = PAGES.find((p, i) => t >= p.start - 0.12 && t < Math.min(p.end + 0.35, (PAGES[i + 1]?.start ?? 1e9) - 0.05));
+  const PAGES = v ? PAGES_V : PAGES_H;
+  const page = PAGES.find((p, i) => t >= p.start - 0.1 && t < Math.min(p.end + 0.35, (PAGES[i + 1]?.start ?? 1e9) - 0.05));
   if (!page) return null;
-  const k = ease(t, page.start - 0.12, page.start + 0.06);
-  let active = -1;
-  page.words.forEach((w, i) => {
-    if (t >= w.start) active = i;
-  });
+  const out = 1 - ease(t, page.end + 0.15, page.end + 0.35);
   return (
-    <div style={{position: 'absolute', left: v ? 50 : 0, right: v ? 50 : 0, bottom: v ? 330 : 64, display: 'flex', justifyContent: 'center', opacity: k, transform: `translateY(${(1 - k) * 10}px)`}}>
-      <div style={{direction: 'rtl', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, background: 'rgba(0,0,0,.6)', borderRadius: 18, padding: '10px 22px', fontFamily: naskh, fontWeight: 700, fontSize: v ? 58 : 54, color: '#fff'}}>
-        {page.words.map((w, i) => (
-          <span key={i} style={{padding: '0 12px', borderRadius: 10, background: i === active ? C.gold : 'transparent', color: i === active ? '#1b1206' : '#fff'}}>{w.w}</span>
-        ))}
+    <>
+      <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: v ? 760 : 380, background: 'linear-gradient(to top, rgba(0,0,0,.42), rgba(0,0,0,0))', pointerEvents: 'none'}} />
+      <div style={{position: 'absolute', left: v ? 50 : 120, right: v ? 50 : 120, bottom: v ? 300 : 60, display: 'flex', justifyContent: 'center', opacity: out}}>
+        <div style={{direction: 'rtl', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: v ? '0 22px' : '0 26px', fontFamily: nastaliq, fontWeight: 700, fontSize: v ? 84 : 80, lineHeight: 1.9, color: C.cream, textShadow: '0 4px 22px rgba(0,0,0,.65), 0 1px 3px rgba(0,0,0,.6)'}}>
+          {page.words.map((w, i) => {
+            const k = ease(t, w.start - 0.04, w.start + 0.16);
+            const cur = t >= w.start && (i === page.words.length - 1 || t < page.words[i + 1].start);
+            return (
+              <span key={i} style={{display: 'inline-block', opacity: k, transform: `translateY(${(1 - k) * 18}px) scale(${0.94 + 0.06 * k})`, color: cur ? C.glow : C.cream}}>{w.w}</span>
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
