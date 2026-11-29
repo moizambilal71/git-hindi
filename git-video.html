@@ -1,0 +1,131 @@
+<title>Git Hindi Mein</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600;800&display=swap">
+<style>
+/* Layout: 16:9 stage with terminal left, commit graph right, caption bar and controls below */
+:root{
+  --bg:#f3f5f8; --stage:#ffffff; --fg:#14202b; --muted:#5b6b7a;
+  --term:#0f1b26; --term-fg:#d7e6f2; --accent:#e8541f; --ok:#1c8f5a; --line:#c9d3dd;
+  --display:'Noto Sans Devanagari','Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b141c; --stage:#111d27; --fg:#e8f0f6; --muted:#8fa3b3; --term:#070e14; --term-fg:#d7e6f2; --accent:#ff7a45; --ok:#4cc38a; --line:#2a3b49; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b141c; --stage:#111d27; --fg:#e8f0f6; --muted:#8fa3b3; --term:#070e14; --term-fg:#d7e6f2; --accent:#ff7a45; --ok:#4cc38a; --line:#2a3b49; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--display);margin:0;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1000px;margin:0 auto;display:grid;gap:12px}
+.stage{background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;min-height:360px;
+  display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 20px 0}
+.top h1{font-size:clamp(1.3rem,3.6vw,2.2rem);font-weight:800;margin:0;text-wrap:balance;line-height:1.2}
+.step{font-family:var(--mono);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.body{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding:14px 20px;min-height:0}
+.term{background:var(--term);color:var(--term-fg);border-radius:8px;padding:14px;font-family:var(--mono);font-size:clamp(.72rem,1.7vw,.95rem);
+  line-height:1.7;overflow:hidden;min-width:0}
+.term .p{color:var(--accent)} .term .o{color:#7fd3a8} .term .c{opacity:.55}
+.cur{display:inline-block;width:.55em;height:1em;background:var(--term-fg);vertical-align:-2px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+.viz{border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;padding:10px;min-width:0}
+.viz svg{width:100%;height:100%;max-height:100%}
+.cap{padding:12px 20px 16px;font-size:clamp(.95rem,2.2vw,1.25rem);line-height:1.55;border-top:1px solid var(--line);min-height:4.2em}
+.bar{height:4px;background:var(--line)} .bar i{display:block;height:100%;width:0;background:var(--accent)}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:inherit;background:var(--stage);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.main{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots b{width:22px;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+.dots b.on{background:var(--accent)}
+@media(max-width:640px){.stage{aspect-ratio:auto}.body{grid-template-columns:1fr}.viz{min-height:150px}}
+@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+</style>
+
+<main>
+  <div class="stage" id="stage">
+    <div class="top"><h1 id="title"></h1><span class="step" id="step"></span></div>
+    <div class="body">
+      <div class="term" id="term" aria-live="polite"></div>
+      <div class="viz"><svg id="viz" viewBox="0 0 300 200" role="img" aria-label="Commit graph"></svg></div>
+    </div>
+    <div>
+      <div class="cap" id="cap"></div>
+      <div class="bar"><i id="prog"></i></div>
+    </div>
+  </div>
+  <div class="ctl">
+    <button class="main" id="play">▶ Play</button>
+    <button id="prev">← Pichla</button>
+    <button id="next">Agla →</button>
+    <div class="dots" id="dots"></div>
+  </div>
+</main>
+
+<script>
+// Each scene: title, caption, terminal lines ([text, kind]), and a commit-graph spec.
+// graph: commits [{id,x,y,b}], edges [[from,to]], labels [{t,x,y}]
+var S = [
+ {t:"Git kya hai?", c:"Git ek version control system hai. Yeh aapke code ki har badlav ki history yaad rakhta hai, taaki kabhi bhi purane version par wapas ja sakein.",
+  term:[["$ git --version","p"],["git version 2.45.0","o"],["# Google Docs ki 'version history' jaisa, par code ke liye","c"]],
+  g:{n:[],e:[],l:[{t:"v1 → v2 → v3 …",x:150,y:105}]}},
+ {t:"Repository banana", c:"git init se aapke folder mein ek chhupa hua .git folder ban jaata hai. Yahin se Git aapke project par nazar rakhna shuru karta hai.",
+  term:[["$ mkdir meri-site && cd meri-site","p"],["$ git init","p"],["Initialized empty Git repository","o"]],
+  g:{n:[],e:[],l:[{t:".git",x:150,y:105}]}},
+ {t:"Add aur Commit", c:"git add se file ko staging mein rakhte hain, aur git commit se uska snapshot save hota hai. Har commit ke saath ek chhota message likhein.",
+  term:[["$ git add index.html","p"],["$ git commit -m \"pehla page\"","p"],["[main a1b2c3d] pehla page","o"],["$ git commit -m \"style joda\"","p"],["[main e4f5a6b] style joda","o"]],
+  g:{n:[{x:60,y:100,b:"a1b2c3d"},{x:150,y:100,b:"e4f5a6b"}],e:[[0,1]],l:[{t:"main",x:150,y:140}]}},
+ {t:"Branch banana", c:"Branch ek alag raasta hai. Naya feature aap branch par banate hain, to main code surakshit rehta hai.",
+  term:[["$ git switch -c login-page","p"],["Switched to a new branch 'login-page'","o"],["$ git commit -m \"login form\"","p"],["[login-page 9c8d7e6] login form","o"]],
+  g:{n:[{x:50,y:100,b:""},{x:120,y:100,b:""},{x:190,y:55,b:""},{x:260,y:55,b:""}],e:[[0,1],[1,2],[2,3]],l:[{t:"main",x:120,y:140},{t:"login-page",x:225,y:30}]}},
+ {t:"Merge karna", c:"Feature poora hone par git merge se branch ko main mein jod dete hain. Ab dono ki mehnat ek jagah hai.",
+  term:[["$ git switch main","p"],["$ git merge login-page","p"],["Merge made by the 'ort' strategy.","o"]],
+  g:{n:[{x:40,y:100,b:""},{x:100,y:100,b:""},{x:160,y:55,b:""},{x:220,y:55,b:""},{x:260,y:100,b:""}],e:[[0,1],[1,2],[2,3],[3,4],[1,4]],l:[{t:"main",x:260,y:140}]}},
+ {t:"GitHub par push", c:"git push se aapka code GitHub par chala jaata hai, aur git pull se dusron ke badlav aapke paas aate hain. Bas, ab aap team ke saath kaam kar sakte hain!",
+  term:[["$ git remote add origin <url>","p"],["$ git push -u origin main","p"],["To github.com:aap/meri-site.git","o"],["$ git pull","p"],["Already up to date.","o"]],
+  g:{n:[{x:50,y:100,b:""},{x:110,y:100,b:""},{x:170,y:100,b:""}],e:[[0,1],[1,2]],l:[{t:"laptop",x:110,y:140},{t:"GitHub ☁",x:240,y:100,cloud:1}]}}
+];
+var DUR=7000, cur=0, playing=false, timer=null, typer=null, t0=0, raf=null;
+var $=function(i){return document.getElementById(i)};
+var NS="http://www.w3.org/2000/svg";
+function mk(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;return e}
+function draw(g){
+  var v=$("viz");v.innerHTML="";
+  g.e.forEach(function(p){var a=g.n[p[0]],b=g.n[p[1]];
+    v.appendChild(mk("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"var(--muted)","stroke-width":2}))});
+  g.n.forEach(function(n){v.appendChild(mk("circle",{cx:n.x,cy:n.y,r:9,fill:"var(--accent)",stroke:"var(--stage)","stroke-width":3}))});
+  g.l.forEach(function(l){v.appendChild(mk("text",{x:l.x,y:l.y,"text-anchor":"middle",fill:"var(--fg)","font-size":l.cloud?16:13,"font-family":"JetBrains Mono, monospace"},l.t))});
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function type(lines){
+  clearInterval(typer);var term=$("term"),li=0,ci=0,html="";
+  typer=setInterval(function(){
+    if(li>=lines.length){clearInterval(typer);term.innerHTML=html+'<span class="cur"></span>';return}
+    var ln=lines[li],txt=ln[0],isCmd=ln[1]==="p";
+    ci+=isCmd?2:txt.length; // commands type out, output appears at once
+    if(ci>=txt.length){html+='<div class="'+ln[1]+'">'+esc(txt)+'</div>';li++;ci=0;term.innerHTML=html+'<span class="cur"></span>';return}
+    term.innerHTML=html+'<div class="'+ln[1]+'">'+esc(txt.slice(0,ci))+'</div><span class="cur"></span>';
+  },60);
+}
+function show(i){
+  cur=(i+S.length)%S.length;var s=S[cur];
+  $("title").textContent=s.t;$("cap").textContent=s.c;$("step").textContent=(cur+1)+" / "+S.length;
+  draw(s.g);type(s.term);
+  document.querySelectorAll(".dots b").forEach(function(d,j){d.className=j===cur?"on":""});
+  t0=performance.now();
+}
+function tick(now){
+  if(playing){var p=(now-t0)/DUR;$("prog").style.width=Math.min(p,1)*100+"%";
+    if(p>=1){if(cur===S.length-1){stop();return}show(cur+1)}}
+  raf=requestAnimationFrame(tick);
+}
+function stop(){playing=false;$("play").textContent="▶ Play"}
+$("play").onclick=function(){
+  if(playing){stop();return}
+  if(cur===S.length-1&&$("prog").style.width==="100%")show(0);
+  playing=true;t0=performance.now();$("play").textContent="⏸ Pause"};
+$("next").onclick=function(){show(cur+1)};
+$("prev").onclick=function(){show(cur-1)};
+S.forEach(function(_,i){var b=document.createElement("b");b.onclick=function(){show(i)};$("dots").appendChild(b)});
+show(0);raf=requestAnimationFrame(tick);
+</script>
