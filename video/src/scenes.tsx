@@ -90,9 +90,9 @@ export const Rise: React.FC<SceneProps> = ({lf, cues, dur}) => {
       <Char x={860} y={860} s={1.55} pose="kneel" op={1 - up} />
       <Char x={860} y={lerp(900, 860, up)} s={1.55} op={up} />
       <Glow id="rise" x={860} y={600} r={380} op={0.35 + 0.4 * up} />
-      <rect x={0} y={0} width={1920} height={1080} fill="url(#shd)" opacity={shadow} />
+      <rect x={-4000} y={-4000} width={10000} height={10000} fill="url(#shd)" opacity={shadow} />
       <defs>
-        <radialGradient id="shd" cx="50%" cy="50%" r="75%">
+        <radialGradient id="shd" gradientUnits="userSpaceOnUse" cx={860} cy={600} r={1150}>
           <stop offset="55%" stopColor="#000" stopOpacity={0} />
           <stop offset="100%" stopColor="#5a0d10" stopOpacity={0.9} />
         </radialGradient>
@@ -668,7 +668,7 @@ export const Wudu: React.FC<SceneProps> = ({lf, cues}) => {
 };
 
 /* ---------------- Tail ---------------- */
-export const Outro: React.FC<SceneProps> = ({lf, dur}) => {
+export const Outro: React.FC<SceneProps> = ({lf, dur, vert}) => {
   const t = lf / 30;
   const cards = [
     {a: 0, b: 6.5, txt: 'یا اللہ! میں لوٹ آیا ہوں۔'},
@@ -690,10 +690,15 @@ export const Outro: React.FC<SceneProps> = ({lf, dur}) => {
       <Particles f={lf} n={30} />
       {cards.map((c, i) => {
         const o = ease(t, c.a, c.a + 0.8) * (1 - ease(t, c.b - 0.8, c.b));
+        const ws = c.txt.split(' ');
+        const lines = vert && ws.length > 3 ? [ws.slice(0, Math.ceil(ws.length / 2)).join(' '), ws.slice(Math.ceil(ws.length / 2)).join(' ')] : [c.txt];
+        const cw = vert ? 980 : 1320;
         return (
           <g key={i} opacity={o} transform={`translate(0 ${(1 - o) * 14})`}>
-            <rect x={300} y={830} width={1320} height={130} rx={22} fill="#0b1017" opacity={0.7} />
-            <text x={960} y={920} textAnchor="middle" fontFamily={nastaliq} fontWeight={700} fontSize={50} fill={C.cream} style={{direction: 'rtl'}}>{c.txt}</text>
+            <rect x={960 - cw / 2} y={830} width={cw} height={vert ? 100 + lines.length * 80 : 130} rx={22} fill="#0b1017" opacity={0.7} />
+            {lines.map((ln, j) => (
+              <text key={j} x={960} y={vert ? 920 + j * 84 : 920} textAnchor="middle" fontFamily={nastaliq} fontWeight={700} fontSize={vert ? 54 : 50} fill={C.cream} style={{direction: 'rtl'}}>{ln}</text>
+            ))}
           </g>
         );
       })}

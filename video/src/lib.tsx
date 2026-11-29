@@ -42,7 +42,7 @@ export const pop = (f: number, start: number, damping = 12) =>
 export const fin = (f: number, start: number, dur = 10) => ease(f, start, start + dur);
 export const sec = (s: number) => Math.round(s * FPS);
 
-export type SceneProps = {lf: number; cues: number[]; p: any; dur: number};
+export type SceneProps = {lf: number; cues: number[]; p: any; dur: number; vert?: boolean};
 
 /* ---------- light ---------- */
 export const Glow: React.FC<{id: string; x: number; y: number; r: number; color?: string; op?: number}> = ({id, x, y, r, color = C.glow, op = 1}) => (
