@@ -1,0 +1,163 @@
+import React, {useMemo} from 'react';
+import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame} from 'remotion';
+import scenesJson from '../data/scenes.json';
+import timings from '../data/timings.json';
+import config from '../data/config.json';
+import {BG, C, FPS, Particles, ease, fin, naskh, nastaliq, sec} from './lib';
+import {TEMPLATES} from './scenes';
+
+type Sc = {id: string; from?: number; to?: number; at?: number[]; sec: [number, number | string]; head: string; sub: string; emo: string; tpl: string; p?: any};
+type Built = Sc & {start: number; end: number; idx: number; cues: number[]};
+
+const TOTAL = config.durationSec;
+const urduDigits = (n: number, pad = 2) => String(n).padStart(pad, '0').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+
+const buildScenes = (): Built[] => {
+  const out: Built[] = [];
+  let prevEnd = 0;
+  (scenesJson as Sc[]).forEach((s, idx) => {
+    let start: number;
+    if (s.at) start = s.at[0];
+    else start = idx === 0 ? 0 : Math.max(prevEnd, timings[s.from!].start - 0.45);
+    out.push({...s, start, end: 0, idx, cues: []});
+    prevEnd = start;
+  });
+  out.forEach((s, i) => {
+    s.end = i + 1 < out.length ? out[i + 1].start : TOTAL;
+    if (s.from !== undefined) {
+      for (let k = s.from; k <= s.to!; k++) s.cues.push(sec(timings[k].start - s.start));
+    }
+  });
+  return out;
+};
+const SCENES = buildScenes();
+
+/* ---------------- headline ---------------- */
+const Headline: React.FC<{sc: Built; lf: number}> = ({sc, lf}) => {
+  const words = sc.head.split(' ');
+  const long = sc.head.length > 24;
+  return (
+    <div style={{position: 'absolute', right: 110, top: 96, width: 1500, direction: 'rtl', textAlign: 'right'}}>
+      <div style={{fontFamily: nastaliq, fontWeight: 700, fontSize: long ? 78 : 96, lineHeight: 1.85, color: C.cream, display: 'flex', flexWrap: 'wrap', gap: '0 26px', textShadow: '0 4px 24px rgba(0,0,0,.45)'}}>
+        {words.map((w, i) => {
+          const k = ease(lf, 4 + i * 4, 4 + i * 4 + 12);
+          return (
+            <span key={i} style={{opacity: 0.12 + 0.88 * k, transform: `translateY(${(1 - k) * 14}px)`, display: 'inline-block'}}>{w}</span>
+          );
+        })}
+      </div>
+      {sc.sub && (
+        <div style={{fontFamily: naskh, fontWeight: 600, fontSize: 36, color: C.cream, opacity: 0.6 * ease(lf, 16, 30), marginTop: -4}}>{sc.sub}</div>
+      )}
+    </div>
+  );
+};
+
+/* ---------------- scene wrapper ---------------- */
+const SceneWrap: React.FC<{sc: Built; realDur: number}> = ({sc, realDur}) => {
+  const lf = useCurrentFrame();
+  const Comp = TEMPLATES[sc.tpl];
+  const [c0, c1] = BG[sc.emo] ?? BG.calm;
+  const out = 1 - ease(lf, realDur, realDur + 12);
+  const o = fin(lf, 0, 12) * out;
+  const prog = Math.min(1, lf / realDur);
+  const scale = 1 + 0.045 * prog;
+  const tx = -14 * prog;
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 40%, ${c0} 0%, ${c1} 85%)`, opacity: sc.idx === 0 ? fin(lf, 0, 20) : fin(lf, 0, 14)}} />
+      <AbsoluteFill style={{opacity: o}}>
+        <svg viewBox="0 0 1920 1080" width={1920} height={1080} style={{position: 'absolute'}}>
+          <g transform={`translate(${960 + tx} 600) scale(${scale}) translate(-960 -600)`}>
+            <Comp lf={lf} cues={sc.cues} p={sc.p} dur={realDur} />
+          </g>
+        </svg>
+        <Headline sc={sc} lf={lf} />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------------- captions ---------------- */
+type Page = {start: number; end: number; words: {w: string; start: number; end: number}[]};
+const PAGES: Page[] = (() => {
+  const pages: Page[] = [];
+  (timings as any[]).forEach((ph) => {
+    const ws = ph.words as {w: string; start: number; end: number}[];
+    const per = ws.length > 7 ? 5 : ws.length;
+    for (let i = 0; i < ws.length; i += per) {
+      const part = ws.slice(i, i + per);
+      pages.push({start: part[0].start, end: part[part.length - 1].end, words: part});
+    }
+  });
+  return pages;
+})();
+
+const Captions: React.FC = () => {
+  const f = useCurrentFrame();
+  const t = f / FPS;
+  const page = PAGES.find((p, i) => t >= p.start - 0.12 && t < Math.min(p.end + 0.35, (PAGES[i + 1]?.start ?? 1e9) - 0.05));
+  if (!page) return null;
+  const k = ease(t, page.start - 0.12, page.start + 0.06);
+  let active = -1;
+  page.words.forEach((w, i) => {
+    if (t >= w.start) active = i;
+  });
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: 64, display: 'flex', justifyContent: 'center', opacity: k, transform: `translateY(${(1 - k) * 10}px)`}}>
+      <div style={{direction: 'rtl', display: 'flex', gap: 14, background: 'rgba(0,0,0,.58)', borderRadius: 18, padding: '10px 26px', fontFamily: naskh, fontWeight: 700, fontSize: 54, color: '#fff'}}>
+        {page.words.map((w, i) => (
+          <span key={i} style={{padding: '0 12px', borderRadius: 10, background: i === active ? C.gold : 'transparent', color: i === active ? '#1b1206' : '#fff'}}>{w.w}</span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- chrome ---------------- */
+const Chrome: React.FC = () => {
+  const f = useCurrentFrame();
+  const t = f / FPS;
+  const sc = [...SCENES].reverse().find((s) => t >= s.start) ?? SCENES[0];
+  const pct = Math.min(1, t / TOTAL);
+  const label = {fontFamily: naskh, fontWeight: 600, fontSize: 22, letterSpacing: 1, color: C.cream, opacity: 0.55} as const;
+  return (
+    <>
+      <div style={{position: 'absolute', top: 26, left: 56, right: 56, display: 'flex', justifyContent: 'space-between', direction: 'ltr'}}>
+        <div style={label}>{config.brand || config.series}</div>
+        <div style={{...label, direction: 'rtl'}}>{urduDigits(sc.sec[0] as number)} / {sc.sec[1]}</div>
+        <div style={{...label, direction: 'rtl'}}>{config.series} · {urduDigits(sc.idx + 1, 3)}</div>
+      </div>
+      <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, background: 'rgba(255,255,255,.08)'}}>
+        <div style={{position: 'absolute', right: 0, top: 0, bottom: 0, width: `${pct * 100}%`, background: C.gold}} />
+      </div>
+    </>
+  );
+};
+
+export const Main: React.FC = () => {
+  const f = useCurrentFrame();
+  const endFade = 1 - ease(f, Math.ceil(TOTAL * FPS) - 24, Math.ceil(TOTAL * FPS) - 2);
+  return (
+    <AbsoluteFill style={{background: '#06080b', opacity: 1}}>
+      <Audio src={staticFile('voice.mp3')} />
+      <AbsoluteFill style={{opacity: endFade}}>
+        {SCENES.map((s, i) => {
+          const from = sec(s.start);
+          const realDur = sec(s.end) - from;
+          return (
+            <Sequence key={s.id} from={from} durationInFrames={realDur + (i + 1 < SCENES.length ? 18 : 0)} layout="none">
+              <SceneWrap sc={s} realDur={realDur} />
+            </Sequence>
+          );
+        })}
+        <svg viewBox="0 0 1920 1080" width={1920} height={1080} style={{position: 'absolute', pointerEvents: 'none'}}>
+          <Particles f={f} n={16} seed="dust" sz={2} />
+        </svg>
+        <AbsoluteFill style={{background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%)', pointerEvents: 'none'}} />
+        <Captions />
+        <Chrome />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};

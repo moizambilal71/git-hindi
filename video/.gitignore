@@ -1,0 +1,6 @@
+node_modules
+out/tmp
+out/*.png
+out/*.jpg
+out/render.log
+out/*.mp4
