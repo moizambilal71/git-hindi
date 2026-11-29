@@ -25,3 +25,7 @@ dist-ssr
 "node_modules/" 
 "build/" 
 ".env" 
+video-work/audio16k.raw
+video-work/audio_orig.mp3
+video-work/audio.mp3
+video-work/transcribe.log
